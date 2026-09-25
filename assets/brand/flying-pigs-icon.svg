@@ -1,0 +1,12 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flying Pigs">
+<rect width="128" height="128" rx="28" fill="#bfe3f4"/>
+<ellipse cx="24" cy="104" rx="26" ry="9" fill="#fff6ea" opacity=".85"/><ellipse cx="108" cy="30" rx="20" ry="7" fill="#fff6ea" opacity=".85"/>
+<circle cx="64" cy="74" r="42" fill="#f3a7b9"/>
+<path d="M22 72 C20 40 44 27 64 27 C84 27 108 40 106 72 C94 59 79 55 64 55 C49 55 34 59 22 72 Z" fill="#8a5a44"/>
+<path d="M27 50 C18 35 22 20 33 15 C44 23 52 33 56 43 Z" fill="#c9607d"/><path d="M101 50 C110 35 106 20 95 15 C84 23 76 33 72 43 Z" fill="#c9607d"/>
+<rect x="24" y="43" width="80" height="9" rx="4" fill="#3b2230"/>
+<circle cx="48" cy="47" r="12" fill="#d9eef8" stroke="#3b2230" stroke-width="4.5"/><circle cx="80" cy="47" r="12" fill="#d9eef8" stroke="#3b2230" stroke-width="4.5"/>
+<path d="M42 43 l6 -5 M74 43 l6 -5" stroke="#fff" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+<circle cx="49" cy="76" r="4.2" fill="#3b2230"/><circle cx="79" cy="76" r="4.2" fill="#3b2230"/>
+<ellipse cx="64" cy="95" rx="18" ry="12.5" fill="#c9607d"/><circle cx="57.5" cy="95" r="3.2" fill="#3b2230"/><circle cx="70.5" cy="95" r="3.2" fill="#3b2230"/>
+</svg>

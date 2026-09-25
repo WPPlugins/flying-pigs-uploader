@@ -1,0 +1,5 @@
+<svg width="556" height="256" viewBox="8 12 556 256" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flying Pigs">
+<defs><mask id="k" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="270"><rect width="600" height="270" fill="#fff"/><path d="M466 124 L470 88 Q472 82 480 82 L506 84 C524 92 534 106 538 124 Z" fill="#000"/></mask></defs>
+<g fill="#000000" mask="url(#k)"><rect x="12" y="17" width="124" height="15" rx="7.5"/><path d="M62 114 L40 28 L100 28 L172 94 Z"/><path d="M52 112 C120 96 200 66 300 62 L430 62 C500 62 556 96 560 134 C558 166 510 194 440 198 L260 198 C180 196 100 160 52 124 Z"/><path d="M286 192 L404 192 L258 262 Q249 266 240 262 L220 252 Z"/><rect x="346" y="205" width="86" height="33" rx="16.5"/></g>
+<circle cx="506" cy="116" r="15" fill="#000000"/><ellipse cx="524" cy="120" rx="8" ry="6" fill="#000000"/>
+</svg>
