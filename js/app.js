@@ -4707,8 +4707,8 @@
 				),
 				'undefined' === typeof FPIG_PRO_BUILD && !! settings.wooPresent && h( 'div', { className: 'fpig-options-row' },
 					h( 'div', { className: 'fpig-opt-group' },
-						h( Toggle, { label: h( 'span', { className: 'fpig-opt-nowrap' }, __( 'Attach to WooCommerce products by SKU' ), h( ProBadge ) ), checked: false, disabled: true, onChange: () => {} } ), // pro-stub
-						h( 'span', { className: 'fpig-opt-hint' }, __( 'Photos named by SKU become product images and galleries. Pro.' ) )
+						h( Toggle, { label: h( 'span', { className: 'fpig-opt-nowrap' }, __( 'Attach to WooCommerce products by SKU or name' ), h( ProBadge ) ), checked: false, disabled: true, onChange: () => {} } ), // pro-stub
+						h( 'span', { className: 'fpig-opt-hint' }, __( 'Photos named by SKU or product name become product images and galleries. Pro.' ) )
 					)
 				),
 				'undefined' === typeof FPIG_PRO_BUILD && h( 'div', { className: 'fpig-options-row' },

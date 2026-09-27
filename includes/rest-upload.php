@@ -526,8 +526,14 @@ function fpig_assign_folder( int $attachment_id, array $selection ): void {
 				\Mediamatic\Plugin::get_instance()->folder_manager->set_attachments_folders( array( $attachment_id ), array( $folder_id ) );
 				break;
 			case 'filorium':
-				// Filorium's own move: one home per file, plus its "filed by / at"
-				// stamp, the same as a drag in its workspace.
+				// Filorium's public API (added after 1.0.1, on the author's word):
+				// takes the folder's term ID, appends, and writes the "filed by / at"
+				// stamp. A new upload has no folder yet, so appending files it. Older
+				// Filorium: its own move, which does the same for one file.
+				if ( function_exists( 'filorium_assign_folder' ) ) {
+					filorium_assign_folder( $attachment_id, $folder_id );
+					break;
+				}
 				$term = get_term( $folder_id, 'filorium_folder' );
 				if ( $term instanceof WP_Term && class_exists( 'Filorium_Assets' ) && method_exists( 'Filorium_Assets', 'move' ) ) {
 					Filorium_Assets::move( array( $attachment_id ), $term->slug );
