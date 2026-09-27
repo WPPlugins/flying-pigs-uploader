@@ -37,7 +37,7 @@ function fpig_advanced_defaults(): array {
 		'batchBytesMB'      => 25,  // MB per batch POST; capped at 25.
 		'maxBatchEntries'   => 0,   // Entry-count override. 0 = default.
 		'imageWorkers'      => 0,   // Image worker cap; 0 = auto (from the core count). Each worker holds up to 1GB of wasm heap.
-		'autoPopOut'        => true, // Open the pop-out progress window when a run starts (Chrome/Edge).
+		'autoPopOut'        => true, // Open the pop-out progress window when a run starts (Chrome, Edge, Brave, Firefox).
 		'clientSide'        => true, // Off = upload originals and let WordPress make the sizes (timing the WordPress way).
 		'clientLogLevel'    => 1,   // 0 Off · 1 Errors · 2 Info · 3 Verbose. Errors by default: lane drops, 503s and worker crashes are what explain a slow run, and a site should always have them.
 		'serverLogLevel'    => 1,
@@ -191,9 +191,12 @@ function fpig_media_defaults(): array {
 		'jpgQuality'       => 82, // JPEG output (sizes; in Pro also the optimised original and PNG→JPG)
 		'pngQuality'       => 82, // PNG palette quantisation quality (ignored when pngLossless)
 		'autoRotate'       => true,
-		/** This filter is documented in wp-includes/class-wp-image-editor-imagick.php */
-		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default so the browser-side result matches WordPress.
-		'removeMetadata'   => (bool) apply_filters( 'image_strip_meta', true ),
+		/**
+		 * This filter is documented in wp-includes/class-wp-image-editor-imagick.php
+		 *
+		 * @since 0.11.0
+		 */
+		'removeMetadata'   => (bool) apply_filters( 'image_strip_meta', true ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default.
 		'pngLossless'      => false, // true = keep full colour (no palette quantisation) in PNG output
 		// The IPTC "Data Mining" rights statement the browser writes into every
 		// file it makes: '' (no statement) | prohibited | prohibited-except-search | allowed.
@@ -381,8 +384,16 @@ function fpig_coffee_state(): array {
 		&& $corn['first'] <= time() - MONTH_IN_SECONDS
 		&& $corn['entries'] >= FPIG_CORN_MIN_ENTRIES;
 	$show   = $earned && empty( $meta['dismissed'] ) && empty( $meta['shown'] );
+	/**
+	 * Filters the address the free build's one corn (donation) ask links to.
+	 *
+	 * @since 0.11.17
+	 *
+	 * @param string $url The corn page on the Flying Pigs site.
+	 */
+	$url = (string) apply_filters( 'fpig_coffee_url', 'https://flying-pigs.wpspeedmeup.com/corn/' );
 	return array(
-		'url'  => (string) apply_filters( 'fpig_coffee_url', 'https://flying-pigs.wpspeedmeup.com/corn/' ),
+		'url'  => $url,
 		'show' => $show,
 	);
 }

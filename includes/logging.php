@@ -31,6 +31,26 @@ function fpig_log_file(): string {
 }
 
 /**
+ * The whole of one of the plugin's own log files, through WP_Filesystem where
+ * it can open without credentials (the usual "direct" method); a plain read
+ * otherwise, so the server log stays viewable on hosts that want FTP details.
+ */
+function fpig_log_read( string $file ): string {
+	global $wp_filesystem;
+	if ( ! $wp_filesystem instanceof WP_Filesystem_Base ) {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( 'direct' === get_filesystem_method() ) {
+			WP_Filesystem();
+		}
+	}
+	if ( $wp_filesystem instanceof WP_Filesystem_Base && $wp_filesystem->exists( $file ) ) {
+		return (string) $wp_filesystem->get_contents( $file );
+	}
+	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local log file this plugin wrote itself, not a URL; WP_Filesystem is not available without credentials here.
+	return (string) file_get_contents( $file );
+}
+
+/**
  * Write one log line if the configured level allows it.
  *
  * @param int    $level   1 error, 2 info, 3 verbose.
@@ -91,8 +111,7 @@ function fpig_logs_tail( WP_REST_Request $request ) {
 	sort( $files );
 	$file = end( $files );
 
-	// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_get_contents -- Reading the plugin's own log file.
-	$content = (string) file_get_contents( $file );
+	$content = fpig_log_read( $file );
 	$all     = explode( "\n", rtrim( $content, "\n" ) );
 
 	return rest_ensure_response(

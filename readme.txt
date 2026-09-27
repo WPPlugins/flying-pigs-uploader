@@ -5,7 +5,7 @@ Tags: image optimization, webp, bulk upload, avif, media library
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.11.101
+Stable tag: 0.11.112
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -42,7 +42,7 @@ From nearly twice as fast to more than five times as fast, depending on the host
 * **WebP and AVIF built in,** for the original and every size, with quality and effort per format. A copy that comes out larger than the original is discarded.
 * **Delivery set up for you.** The Delivery panel tests your server and turns WebP and AVIF delivery on, or leaves it to the delivery plugin you already use.
 * **State your AI-training rights in every image.** Every file carries the standard IPTC rights statement, "No AI training, allow search indexing" by default.
-* **Straight into your folders.** Pick a FileBird, Real Media Library, CatFolders, Mediamatic, Folders by Premio, Wicked Folders or HappyFiles folder, and the whole run lands in it.
+* **Straight into your folders.** Pick a FileBird, Real Media Library, CatFolders, Mediamatic, Filorium, Folders by Premio, Wicked Folders or HappyFiles folder, and the whole run lands in it.
 * **Not limited by your host's upload limit.** Large files are sent in chunks that fit under it.
 * **Uploads that do not give up.** Failed requests are retried, and a run survives a dropped connection or an expired login.
 * **Gentle on shared hosting.** Optional limits on upload rate, batch size and pauses.
@@ -67,7 +67,7 @@ Pro adds power tools for big libraries and product catalogs:
 * **Turbo boost,** up to six upload lanes, with a link check that sizes them to your line and host.
 * **Overwrite in place.** Replace a photo at the same address, with page builder, gallery and cache references repaired.
 * **File date and post date.** File uploads by the photo's own date, or one you choose.
-* **WooCommerce product photos by SKU.** Name the files for their SKU and they attach to the matching products as they upload, with no second image-import pass.
+* **WooCommerce product photos by SKU or name.** Name the files for a product's SKU or name plus a number (SKU-0.jpg, SKU-1.jpg …, or "Name (1).jpg" as File Explorer numbers them; Finder and File Explorer rename a folder this way in one pass), and they attach to the matching products as they upload, with no second image-import pass.
 * **Updates through your Plugins screen, and the help desk.**
 
 The free plugin shows each Pro control in place, badged PRO, and carries none of the Pro code. See [flying-pigs.wpspeedmeup.com](https://flying-pigs.wpspeedmeup.com/) for Pro.
@@ -123,11 +123,11 @@ It can say so, in the file. The AI Data Mining option writes the IPTC "Data Mini
 
 = Does it work with my folder plugin? =
 
-FileBird, Real Media Library, CatFolders, Mediamatic, Folders by Premio, Wicked Folders (once its media folders are switched on), HappyFiles, and any plugin that files media under a hierarchical taxonomy. Pick the folder in the run options, subfolders included. Media folders never change where a file sits on disk; that is the File date picker's job, in Pro.
+FileBird, Real Media Library, CatFolders, Mediamatic, Filorium, Folders by Premio, Wicked Folders (once its media folders are switched on), HappyFiles, and any plugin that files media under a hierarchical taxonomy. Pick the folder in the run options, subfolders included. Media folders never change where a file sits on disk; that is the File date picker's job, in Pro.
 
 = What is in Pro? =
 
-Resize before upload, WebP only, a watermark with a text and logo maker, turbo-boost uploads with a link check, overwriting in place, the File date and Set post date pickers, and photos onto WooCommerce products by SKU, plus updates through your Plugins screen and the help desk. Optimizing, PNG to JPG, WebP and AVIF, choosing sizes, delivery, the AI statement and folders are all free. See [flying-pigs.wpspeedmeup.com](https://flying-pigs.wpspeedmeup.com/) for Pro.
+Resize before upload, WebP only, a watermark with a text and logo maker, turbo-boost uploads with a link check, overwriting in place, the File date and Set post date pickers, and photos onto WooCommerce products by SKU or product name, plus updates through your Plugins screen and the help desk. Optimizing, PNG to JPG, WebP and AVIF, choosing sizes, delivery, the AI statement and folders are all free. See [flying-pigs.wpspeedmeup.com](https://flying-pigs.wpspeedmeup.com/) for Pro.
 
 == Screenshots ==
 
@@ -135,5 +135,5 @@ Resize before upload, WebP only, a watermark with a text and logo maker, turbo-b
 
 == Changelog ==
 
-= 0.11.101 =
+= 0.11.112 =
 * Initial release.

@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Flying Pigs Uploader
-Version: 0.11.101
+Version: 0.11.112
 Description: Bulk media uploads that fly. Every image job runs in your browser with WASM libvips — sub-sizes, EXIF, WebP/AVIF companions — and lands on the server in packed ~25MB batches.
 Author: 48hmorris
 Plugin URI: https://flying-pigs.wpspeedmeup.com
@@ -46,12 +46,23 @@ if ( ! defined( 'ABSPATH' ) ) {
  *    batch budget overrides), persisted in options, admin-gated via REST.
  */
 
-const FPIG_VERSION = '0.11.101';
+const FPIG_VERSION = '0.11.112';
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/logging.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/host.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/rest-upload.php';
+
+/**
+ * WooCommerce's high-performance order storage: this plugin never touches
+ * orders, so it is compatible whichever storage a store uses. Declared for
+ * the marketplace's compatibility check; a no-op without WooCommerce.
+ */
+add_action( 'before_woocommerce_init', static function () {
+	if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', __FILE__, true );
+	}
+} );
 
 /**
  * One-time carry-over from the plugin's earlier name (Client Side Uploader,
@@ -158,6 +169,8 @@ function fpig_client_side_possible(): bool {
 	/**
 	 * Filters whether the Flying Pigs page may process images in the browser.
 	 *
+	 * @since 0.11.91
+	 *
 	 * @param bool $possible True in a secure context (HTTPS or localhost).
 	 */
 	return (bool) apply_filters( 'fpig_client_side_possible', $possible );
@@ -242,16 +255,26 @@ function fpig_enqueue_assets(): void {
 	// with Optimize Original's Resize Image instead, and a scaled main file
 	// also broke overwrite lookups by basename. 0 = the client never makes one.
 	$threshold = 0;
-	/** This filter is documented in wp-includes/class-wp-image-editor-imagick.php */
-	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default so the browser-side result matches WordPress.
-	$strip_meta = (bool) apply_filters( 'image_strip_meta', true );
-	/** This filter is documented in wp-includes/class-wp-image-editor-imagick.php */
-	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default so the browser-side result matches WordPress.
-	$max_bit_depth = (int) apply_filters( 'image_max_bit_depth', 16, 16 );
-
-	/** This filter is documented in wp-admin/includes/media.php */
-	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default so the browser-side result matches WordPress.
-	$default_quality = (int) apply_filters( 'wp_editor_set_quality', 82, 'image/jpeg' );
+	// The three core filters below are read with core's own defaults so the
+	// browser-side result matches what WordPress would have produced.
+	/**
+	 * This filter is documented in wp-includes/class-wp-image-editor-imagick.php
+	 *
+	 * @since 0.11.0
+	 */
+	$strip_meta = (bool) apply_filters( 'image_strip_meta', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter.
+	/**
+	 * This filter is documented in wp-includes/class-wp-image-editor-imagick.php
+	 *
+	 * @since 0.11.0
+	 */
+	$max_bit_depth = (int) apply_filters( 'image_max_bit_depth', 16, 16 ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter.
+	/**
+	 * This filter is documented in wp-admin/includes/media.php
+	 *
+	 * @since 0.11.0
+	 */
+	$default_quality = (int) apply_filters( 'wp_editor_set_quality', 82, 'image/jpeg' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter.
 
 	wp_add_inline_script(
 		'fpig-boot',

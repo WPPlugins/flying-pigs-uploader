@@ -281,6 +281,7 @@
 #fpig-root .fpig-console-lead { text-align: center; margin-bottom: 10px; }
 #fpig-root .fpig-console-sub b { font-family: var(--mono); font-weight: 600; }
 #fpig-root .fpig-console-stop { color: #ffd166; font-weight: 600; text-align: center; }
+#fpig-root .fpig-console-amber { color: #ffd166; font-weight: 600; }
 #fpig-root .fpig-console-head { font-size: 13px; font-weight: 700; text-decoration: underline; margin: 0 0 4px; }
 #fpig-root .fpig-console-note { font-size: 12px; color: rgba(255,255,255,.85); margin: 6px 0 0; }
 #fpig-root .fpig-console--meup a { color: #fff; }
@@ -3425,7 +3426,7 @@
 					h( Toggle, { checked: false !== form.autoPopOut, disabled: ! canManage, onChange: ( v ) => set( 'autoPopOut', v ) } ),
 					PIP_SUPPORTED
 						? __( 'open the always-on-top progress window when a run starts; it keeps the run at full speed while you work elsewhere' )
-						: __( 'needs Chrome or Edge; this browser cannot open the window' ) )
+						: __( 'this browser cannot open the window; it works in Chrome, Edge, Brave and Firefox' ) )
 			),
 			h( 'hr' ),
 			h( 'div', { className: 'fpig-adv-logs' },
@@ -4872,9 +4873,11 @@
 				// Search on the name, filter on the status: the list can run to
 				// thousands of rows, so finding one file or every failure matters.
 				const needle = listSearch.trim().toLowerCase();
+				const statusMatch = ( r ) => {
+					return 'all' === listStatus || r.status === listStatus;
+				};
 				const items = allItems.filter( ( r ) =>
-					( ! needle || r.name.toLowerCase().includes( needle ) ) &&
-					( 'all' === listStatus || r.status === listStatus ) );
+					( ! needle || r.name.toLowerCase().includes( needle ) ) && statusMatch( r ) );
 				const statusOptions = [ { value: 'all', label: __( 'All statuses' ) } ];
 				for ( const key of Object.keys( statusLabels ) ) {
 					if ( allItems.some( ( r ) => r.status === key ) ) {
@@ -4959,7 +4962,7 @@
 	 * upload, orange) — the two lines the current desktop plots — one bar per upload
 	 * stream with the batch's real upload progress and size, the run's
 	 * entries bar, and an elapsed timer. Samples once a second. */
-	/* Pop-out progress window (Chrome/Edge document picture-in-picture): a
+	/* Pop-out progress window (document picture-in-picture: Chrome, Edge, Brave, Firefox): a
 	 * small always-on-top window showing the progress card. Beyond the
 	 * convenience, it keeps a run at full speed after the user switches
 	 * away: the tab's renderer stays visible through this window, so the

@@ -12,6 +12,18 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * One $_SERVER value, unslashed and reduced to plain text ('' when unset).
+ * SERVER_NAME, SERVER_SOFTWARE and SERVER_PROTOCOL are the server's own words,
+ * not the visitor's, but they still get the same treatment as any input.
+ */
+function fpig_server_var( string $key ): string {
+	if ( ! isset( $_SERVER[ $key ] ) ) {
+		return '';
+	}
+	return sanitize_text_field( wp_unslash( (string) $_SERVER[ $key ] ) );
+}
+
+/**
  * Bytes from a php.ini shorthand value (128M, 2G); -1/0 mean no limit.
  */
 function fpig_ini_bytes( string $value ): int {
@@ -107,6 +119,8 @@ function fpig_is_optimizer_callback( $function ): bool {
 	/**
 	 * Filters the pattern that marks a hook callback as an image optimizer's.
 	 *
+	 * @since 0.11.91
+	 *
 	 * @param string $pattern A PCRE pattern, matched case-insensitively against the callback's function/class name or file.
 	 */
 	$pattern = (string) apply_filters( 'fpig_optimizer_callback_pattern', '/optim|compress|webp|avif|smush|ewww|shortpixel|imagify|tinify|tinypng|kraken|imagerecycle|resmush|cheetaho|megaoptim|litespeed|nitropack|converter.?for.?media|robin.?image/i' );
@@ -163,7 +177,7 @@ function fpig_host_fingerprints( array $active ): array {
 	if ( defined( 'KINSTAMU_VERSION' ) ) {
 		$seen['Kinsta'] = 'environment';
 	}
-	$host = (string) ( $_SERVER['SERVER_NAME'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$host = fpig_server_var( 'SERVER_NAME' );
 	$node = (string) gethostname();
 	foreach ( array( 'bluehost' => 'Bluehost', 'hostgator' => 'HostGator', 'siteground' => 'SiteGround', 'dreamhost' => 'DreamHost', 'instawp' => 'InstaWP', 'wpengine' => 'WP Engine', 'kinsta' => 'Kinsta' ) as $needle => $label ) {
 		if ( false !== stripos( $host, $needle ) || false !== stripos( $node, $needle ) ) {
@@ -210,9 +224,9 @@ function fpig_host_facts(): array {
 	$warnings = array();
 
 	// Server and the way in.
-	$software = (string) ( $_SERVER['SERVER_SOFTWARE'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-	$protocol = (string) ( $_SERVER['SERVER_PROTOCOL'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-	$facts[]  = sprintf( /* translators: 1: server software, 2: HTTP protocol, 3: PHP version, 4: server API */ __( 'Server: %1$s, %2$s, PHP %3$s via %4$s', 'flying-pigs-uploader' ), $software ? sanitize_text_field( $software ) : __( 'unknown', 'flying-pigs-uploader' ), $protocol ? sanitize_text_field( $protocol ) : '', PHP_VERSION, php_sapi_name() );
+	$software = fpig_server_var( 'SERVER_SOFTWARE' );
+	$protocol = fpig_server_var( 'SERVER_PROTOCOL' );
+	$facts[]  = sprintf( /* translators: 1: server software, 2: HTTP protocol, 3: PHP version, 4: server API */ __( 'Server: %1$s, %2$s, PHP %3$s via %4$s', 'flying-pigs-uploader' ), $software ? $software : __( 'unknown', 'flying-pigs-uploader' ), $protocol, PHP_VERSION, php_sapi_name() );
 	if ( ! empty( $_SERVER['HTTP_CF_RAY'] ) ) {
 		$facts[] = __( 'Cloudflare in front: requests are capped at 100 MB by its proxy', 'flying-pigs-uploader' );
 	} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) || ! empty( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {
@@ -413,7 +427,7 @@ function fpig_delivery_status(): array {
 	$mode = (string) get_option( 'fpig_delivery_mode', 'off' );
 	$self = ( '' === $by ) && ( 'off' !== $mode );
 	// Can we write .htaccess here? Apache and LiteSpeed read it; nginx does not.
-	$software = isset( $_SERVER['SERVER_SOFTWARE'] ) ? strtolower( (string) $_SERVER['SERVER_SOFTWARE'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$software = strtolower( fpig_server_var( 'SERVER_SOFTWARE' ) );
 	$apache   = ( false !== strpos( $software, 'apache' ) || false !== strpos( $software, 'litespeed' ) );
 	return array(
 		'by'         => $by,
@@ -579,7 +593,7 @@ function fpig_delivery_save( WP_REST_Request $request ) {
 		// instant we write it), so it made setup fail or pick the wrong method.
 		// Apache/LiteSpeed read .htaccess; everything else gets the <picture>
 		// method, which needs no server config.
-		$sw     = isset( $_SERVER['SERVER_SOFTWARE'] ) ? strtolower( (string) $_SERVER['SERVER_SOFTWARE'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$sw     = strtolower( fpig_server_var( 'SERVER_SOFTWARE' ) );
 		$method = ( false !== strpos( $sw, 'apache' ) || false !== strpos( $sw, 'litespeed' ) ) ? 'htaccess' : 'picture';
 		$result = fpig_delivery_apply( $method );
 	}

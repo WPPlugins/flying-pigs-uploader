@@ -426,6 +426,34 @@ function fpig_get_media_folders(): array {
 		);
 	}
 
+	// Filorium: a hierarchical `filorium_folder` taxonomy with its UI off (so the
+	// general rule below would skip it). A folder's slug is its UUID; folders in
+	// Filorium's trash carry `_filorium_trashed` and are left out.
+	if ( class_exists( 'Filorium_Folders' ) && taxonomy_exists( 'filorium_folder' ) ) {
+		$terms   = get_terms(
+			array(
+				'taxonomy'   => 'filorium_folder',
+				'hide_empty' => false,
+			)
+		);
+		$folders = array();
+		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
+			if ( get_term_meta( (int) $term->term_id, '_filorium_trashed', true ) ) {
+				continue;
+			}
+			$folders[] = array(
+				'id'     => (int) $term->term_id,
+				'name'   => (string) $term->name,
+				'parent' => (int) $term->parent,
+			);
+		}
+		$sources[] = array(
+			'provider' => 'filorium',
+			'label'    => __( 'Filorium folder', 'flying-pigs-uploader' ),
+			'folders'  => $folders,
+		);
+	}
+
 	// Known folder taxonomies first, by name — Organize Media Folder's is
 	// flat and hidden, so it would fail the general rule below — then any
 	// hierarchical taxonomy with a UI.
@@ -496,6 +524,16 @@ function fpig_assign_folder( int $attachment_id, array $selection ): void {
 				break;
 			case 'mediamatic':
 				\Mediamatic\Plugin::get_instance()->folder_manager->set_attachments_folders( array( $attachment_id ), array( $folder_id ) );
+				break;
+			case 'filorium':
+				// Filorium's own move: one home per file, plus its "filed by / at"
+				// stamp, the same as a drag in its workspace.
+				$term = get_term( $folder_id, 'filorium_folder' );
+				if ( $term instanceof WP_Term && class_exists( 'Filorium_Assets' ) && method_exists( 'Filorium_Assets', 'move' ) ) {
+					Filorium_Assets::move( array( $attachment_id ), $term->slug );
+				} elseif ( $term instanceof WP_Term ) {
+					wp_set_object_terms( $attachment_id, array( $folder_id ), 'filorium_folder', false );
+				}
 				break;
 			case 'taxonomy':
 				wp_set_object_terms( $attachment_id, array( $folder_id ), $source['taxonomy'], false );
@@ -971,7 +1009,13 @@ function fpig_keep_login_alive(): void {
 		return;
 	}
 	$remaining = (int) $cookie['expiration'] - time();
-/** How close to expiry (seconds) a login is refreshed during a run. */
+	/**
+	 * Filters how close to expiry (in seconds) a login is refreshed during a run.
+	 *
+	 * @since 0.11.2
+	 *
+	 * @param int $threshold Seconds left on the login cookie below which it is renewed. Default 12 hours.
+	 */
 	$threshold = (int) apply_filters( 'fpig_login_keepalive_threshold', 12 * HOUR_IN_SECONDS );
 	if ( $remaining > $threshold ) {
 		return;
@@ -984,8 +1028,12 @@ function fpig_keep_login_alive(): void {
 	// wp_set_auth_cookie() with a token reuses it but leaves the stored
 	// session's expiry alone, so extend that first or the new cookie would
 	// outlive the session it names.
-	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default so the browser-side result matches WordPress.
-	$session['expiration'] = time() + (int) apply_filters( 'auth_cookie_expiration', 2 * DAY_IN_SECONDS, $uid, false );
+	/**
+	 * This filter is documented in wp-includes/pluggable.php
+	 *
+	 * @since 0.11.2
+	 */
+	$session['expiration'] = time() + (int) apply_filters( 'auth_cookie_expiration', 2 * DAY_IN_SECONDS, $uid, false ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter, read with core's own default.
 	$manager->update( $cookie['token'], $session );
 	wp_set_auth_cookie( $uid, false, '', $cookie['token'] );
 	fpig_log( 2, 'login kept alive', array( 'had_left_s' => $remaining ) );
@@ -1470,6 +1518,15 @@ function fpig_create_flow( array $manifest, array $original, string $session_dir
 
 	fpig_assign_folder( $attachment_id, $manifest['folders'] );
 
+	/**
+	 * Fires once an uploaded entry is in the media library with its sizes filed.
+	 *
+	 * @since 0.11.2
+	 *
+	 * @param int   $attachment_id The new or replaced attachment.
+	 * @param array $meta          Its attachment metadata, as saved.
+	 * @param array $manifest      The upload manifest the browser sent for it.
+	 */
 	do_action( 'fpig_after_upload', $attachment_id, $meta, $manifest );
 
 	return array(
