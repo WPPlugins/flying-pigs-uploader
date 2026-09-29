@@ -260,7 +260,7 @@
 #fpig-root .fpig-options .fpig-folder-path { grid-column: 2; padding-left: 2px; }
 #fpig-root .fpig-options .components-toggle-control .components-base-control__field { margin-bottom: 0; }
 #fpig-root .fpig-options .components-toggle-control { margin: 0; }
-#fpig-root .fpig-options .fpig-opt-date { height: 32px; padding: 0 8px; font-size: 13px; border: 1px solid #949494; border-radius: 2px; background: #fff; color: #1e1e1e; box-shadow: none; }
+#fpig-root .fpig-options .fpig-opt-date { height: 32px; min-height: 32px; padding: 0 8px; font-size: 13px; border: 1px solid #949494; border-radius: 2px; background: #fff; color: #1e1e1e; box-shadow: none; }
 #fpig-root .fpig-options .fpig-opt-date:focus { border-color: var(--wp-admin-theme-color, #3858e9); box-shadow: 0 0 0 .5px var(--wp-admin-theme-color, #3858e9); outline: none; }
 #fpig-root .fpig-options .fpig-opt-date.is-hidden { visibility: hidden; }
 #fpig-root .fpig-mode-group.is-disabled { opacity: .6; pointer-events: none; }
@@ -370,12 +370,16 @@
 #fpig-root .fpig-list-tools { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid #ddd; background: #fff; }
 #fpig-root .fpig-list-clear { margin-left: auto; color: #C4402F; font-size: 12px; }
 #fpig-root .fpig-wm-make { margin-left: 8px; }
-#fpig-root .fpig-wm-maker { margin: 6px 0 10px; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; }
+#fpig-root .fpig-wm-maker { margin: 6px 0 10px; padding: 10px 12px; border: 1px solid #ddd; border-radius: 4px; background: #fafafa; display: flex; flex-direction: column; gap: 10px; }
 #fpig-root .fpig-wm-maker-text, #fpig-root .fpig-wm-maker-text2 { width: 320px; max-width: 100%; }
+#fpig-root .fpig-wm-maker .fpig-adv-row { grid-template-columns: 176px minmax(0, max-content) minmax(0, 1fr); }
+#fpig-root .fpig-wm-maker .fpig-adv-controls { flex-wrap: wrap; row-gap: 6px; }
+#fpig-root .fpig-wm-maker input[type="text"] { min-height: 32px; font-size: 13px; padding: 0 8px; }
+#fpig-root .fpig-wm-maker select { width: 180px; max-width: 100%; min-height: 32px; font-size: 13px; line-height: 30px; padding: 0 24px 0 8px; }
 #fpig-root .fpig-wm-maker-color, #fpig-root .fpig-wm-maker-color2 { width: 48px; height: 28px; padding: 0 2px; vertical-align: middle; margin-right: 12px; }
 #fpig-root .fpig-wm-maker-color, #fpig-root .fpig-wm-maker-color2 { margin-left: 8px; margin-right: 0; }
 #fpig-root .fpig-wm-maker-size { width: 140px; margin-left: 12px; vertical-align: middle; }
-#fpig-root .fpig-wm-maker-actions { display: flex; gap: 8px; margin-top: 6px; }
+#fpig-root .fpig-wm-maker-actions { display: flex; gap: 8px; margin-top: 4px; }
 #fpig-root .fpig-list-search { width: 280px; }
 #fpig-root .fpig-list-search .components-base-control__field { margin-bottom: 0; }
 #fpig-root .fpig-list-status { min-width: 150px; }
@@ -471,8 +475,10 @@
 #fpig-root .fpig-delivery-code { background: #f6f7f7; border: 1px solid #dcdcde; border-radius: 4px; padding: 10px 12px; font: 12px/1.5 var(--mono); white-space: pre; overflow-x: auto; margin: 0 0 12px; }
 #fpig-root .fpig-adv .components-toggle-control .components-base-control__field { margin-bottom: 0; }
 #fpig-root .fpig-adv .components-input-control__input { font-size: 13px; }
-#fpig-root .fpig-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; align-items: start; }
-#fpig-root .fpig-optblock { background: var(--mist); border-radius: 6px; padding: 12px 14px; }
+#fpig-root .fpig-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; align-items: start; }
+#fpig-root .fpig-optblock { background: var(--mist); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+#fpig-root .fpig-optblock-fields { flex-wrap: wrap; row-gap: 8px; }
+#fpig-root .fpig-optblock select { max-width: 100%; min-height: 32px; font-size: 13px; line-height: 30px; padding: 0 24px 0 8px; }
 #fpig-root .fpig-optblock p { margin: 0 0 8px; }
 #fpig-root .fpig-optblock p:last-child { margin-bottom: 0; }
 #fpig-root .fpig-optblock .fpig-hint { color: #646970; font-size: 12px; }
