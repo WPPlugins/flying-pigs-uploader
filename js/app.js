@@ -981,27 +981,39 @@
 		}
 		return true;
 	}
-	async function makeCompanions( buffer, mimeType, srcBytes, of, item, parts, vipsOptions, onProgress, statBytes = srcBytes, formats = [ 'webp', 'avif' ] ) {
+	/** Encoder settings for a next-gen format, from the Media panel (always lossy). */
+	function formatSaveOptions( format ) {
+		return 'webp' === format
+			? { quality: ( parseInt( formatsConfig.webpQuality, 10 ) || 75 ) / 100, effort: parseInt( formatsConfig.webpEffort, 10 ) || 0, lossless: false }
+			: { quality: ( parseInt( formatsConfig.avifQuality, 10 ) || 60 ) / 100, effort: parseInt( formatsConfig.avifEffort, 10 ) || 0, lossless: false };
+	}
+
+	/* A size's WebP/AVIF is cut from the base pixels straight into that format
+	 * (cut = { buffer, type, resize }: the base and the size's box), never
+	 * re-encoded from the size's JPEG or PNG — one lossy step, not two. The
+	 * original's companions are encoded from the base buffer itself. */
+	function cutSize( id, cut, format, vipsOptions ) {
+		return vipsResize( id, cut.buffer, cut.type, cut.resize, { ...vipsOptions, ...formatSaveOptions( format ), outputType: 'image/' + format, noCoreFallback: true } );
+	}
+
+	async function makeCompanions( buffer, mimeType, srcBytes, of, item, parts, vipsOptions, onProgress, statBytes = srcBytes, formats = [ 'webp', 'avif' ], cut = null ) {
 		if ( ! settings.vipsWorkerUrl || vipsWorkerBroken ) {
 			return;
 		}
 		const jobs = [];
 		if ( formats.includes( 'webp' ) && formatsConfig.addWebp && companionWanted( 'webp', of ) ) {
-			jobs.push( [ 'webp', ( parseInt( formatsConfig.webpQuality, 10 ) || 75 ) / 100, parseInt( formatsConfig.webpEffort, 10 ) || 0, formatsConfig.discardWebpLarger !== false ] );
+			jobs.push( [ 'webp', formatsConfig.discardWebpLarger !== false ] );
 		}
 		if ( formats.includes( 'avif' ) && formatsConfig.addAvif && companionWanted( 'avif', of ) ) {
-			jobs.push( [ 'avif', ( parseInt( formatsConfig.avifQuality, 10 ) || 60 ) / 100, parseInt( formatsConfig.avifEffort, 10 ) || 0, formatsConfig.discardAvifLarger !== false ] );
+			jobs.push( [ 'avif', formatsConfig.discardAvifLarger !== false ] );
 		}
-		for ( const [ format, quality, effort, discardLarger ] of jobs ) {
+		for ( const [ format, discardLarger ] of jobs ) {
 			onProgress( sprintf( __( 'encoding %1$s for %2$s' ), format, of ) );
 			let result;
 			try {
-				result = await vipsConvert( buffer, mimeType, 'image/' + format, {
-					...vipsOptions,
-					quality,
-					effort,
-					lossless: false, // WebP/AVIF companions are always lossy here
-				} );
+				result = cut
+					? await cutSize( of, cut, format, vipsOptions )
+					: await vipsConvert( buffer, mimeType, 'image/' + format, { ...vipsOptions, ...formatSaveOptions( format ) } );
 			} catch ( error ) {
 				// Companions are an optimization — a worker crash (OOM) must
 				// not fail the whole file. Skip them and keep uploading.
@@ -1032,14 +1044,32 @@
 		}
 	}
 
+	/* Which formats a size gets when it has no base file of its own: every
+	 * size in WebP-only, and a size unticked in Base but ticked in the WebP or
+	 * AVIF column. The columns decide on their own, both cut from the base
+	 * pixels; a size ticked for AVIF alone is made as an AVIF file. */
+	function sizeFormats( name ) {
+		return {
+			webp: !! formatsConfig.addWebp && ! ( formatsConfig.webpSkipSizes || [] ).includes( name ),
+			avif: !! formatsConfig.addAvif && ! ( formatsConfig.avifSkipSizes || [] ).includes( name ),
+		};
+	}
 
-	/* The sizes to cut. Normally the Base column (disabledSizes) decides; in
-	 * WebP-only there are no base files, so the WebP and AVIF columns decide
-	 * instead (a size ticked in neither is not made) and Base is moot. */
+	/* The sizes to cut. The Base column (disabledSizes) picks the sizes made
+	 * as base-format files; a size unticked there but ticked for WebP or AVIF
+	 * is still made, in that format alone ("alone"). In WebP-only there are no
+	 * base files, so the WebP and AVIF columns decide every size and Base is
+	 * moot. A size ticked in none of the columns is not made. */
 	function plannedSizes( origW, origH, webpOnly = false ) {
 		const planned = [];
 		for ( const [ name, size ] of Object.entries( settings.allImageSizes || {} ) ) {
 			let skip = disabledSizes.includes( name );
+			let alone = false;
+			if ( skip && ! webpOnly ) {
+				const wants = sizeFormats( name );
+				alone = wants.webp || wants.avif;
+				skip = ! alone;
+			}
 			if ( skip ) {
 				continue;
 			}
@@ -1054,13 +1084,41 @@
 				// direction, clamped to the image on the other — a 2560x1920
 				// image still gets Divi's 2880x1800 box, as 2560x1800.
 				if ( origW > w || origH > h ) {
-					planned.push( { name, width: Math.min( w, origW ), height: Math.min( h, origH ), crop: true } );
+					planned.push( { name, width: Math.min( w, origW ), height: Math.min( h, origH ), crop: true, alone } );
 				}
 			} else if ( ( w && origW > w ) || ( h && origH > h ) ) {
-				planned.push( { name, width: w || 0, height: h || 0, crop: false } );
+				planned.push( { name, width: w || 0, height: h || 0, crop: false, alone } );
 			}
 		}
 		return planned;
+	}
+
+	/* A size in its own next-gen format, with no base-format file of that size
+	 * (every size in WebP-only; a size off in Base but ticked for WebP or AVIF
+	 * otherwise): the size IS its WebP when the WebP column ticks it, else its
+	 * AVIF (photo-150x150.avif); an AVIF rides beside a WebP size per the AVIF
+	 * column. Cut from the base pixels. A worker crash skips just this size. */
+	async function cutAloneSize( size, cut, fileName, item, parts, vipsOptions, onProgress, baseW, baseH ) {
+		const format = sizeFormats( size.name ).webp ? 'webp' : 'avif';
+		let result;
+		try {
+			result = await cutSize( fileName + '@' + size.name, cut, format, vipsOptions );
+		} catch ( error ) {
+			if ( error.fpigWorkerCrash && ! error.fpigEngineDown ) {
+				fpigLog( 1, `${ format } size ${ size.name } skipped for ${ fileName }: ${ error.message }` );
+				return;
+			}
+			throw error;
+		}
+		if ( result.width >= baseW && result.height >= baseH ) {
+			return;
+		}
+		const fileId = crypto.randomUUID();
+		parts.push( { fileId, blob: new Blob( [ result.buffer ], { type: 'image/' + format } ) } );
+		item.sizes[ size.name ] = { fileId, width: result.width, height: result.height };
+		if ( 'webp' === format ) {
+			await makeCompanions( null, cut.type, result.buffer.byteLength, 'size:' + size.name, item, parts, vipsOptions, onProgress, result.buffer.byteLength, [ 'avif' ], cut );
+		}
 	}
 
 	/**
@@ -1312,19 +1370,23 @@
 		const baseW = origW;
 		const baseH = origH;
 
-		// Sub-sizes.
+		// Sub-sizes. A size ticked in Base is a file in the base's format, with
+		// its WebP/AVIF beside it; a size off in Base but ticked for WebP or AVIF
+		// is made in that format alone. Every WebP/AVIF is cut from the base
+		// pixels, never re-encoded from the size's JPEG or PNG.
 		item.sizes = {};
 		const planned = plannedSizes( baseW, baseH );
 		for ( let i = 0; i < planned.length; i++ ) {
 			const size = planned[ i ];
 			onProgress( sprintf( __( 'generating %1$s (%2$d/%3$d)' ), size.name, i + 1, planned.length ) );
-			const result = await vipsResize(
-				fileName + '@' + size.name,
-				buffer,
-				fileType,
-				{ width: size.width, height: size.height, crop: size.crop },
-				vipsOptions
-			);
+			const cut = { buffer, type: fileType, resize: { width: size.width, height: size.height, crop: size.crop } };
+			if ( size.alone ) {
+				if ( settings.vipsWorkerUrl && ! vipsWorkerBroken ) {
+					await cutAloneSize( size, cut, fileName, item, parts, vipsOptions, onProgress, baseW, baseH );
+				}
+				continue;
+			}
+			const result = await vipsResize( fileName + '@' + size.name, buffer, fileType, cut.resize, vipsOptions );
 			// "down" fit can return original dimensions for borderline sizes; skip those.
 			if ( result.width >= baseW && result.height >= baseH ) {
 				continue;
@@ -1332,7 +1394,7 @@
 			const blob = new Blob( [ result.buffer ], { type: fileType } );
 			item.sizes[ size.name ] = { fileId: crypto.randomUUID(), width: result.width, height: result.height };
 			parts.push( { fileId: item.sizes[ size.name ].fileId, blob } );
-			await makeCompanions( result.buffer, fileType, blob.size, 'size:' + size.name, item, parts, vipsOptions, onProgress );
+			await makeCompanions( result.buffer, fileType, blob.size, 'size:' + size.name, item, parts, vipsOptions, onProgress, blob.size, [ 'webp', 'avif' ], cut );
 		}
 
 		return { item, parts };
@@ -3667,19 +3729,19 @@
 			: h( 'input', { type: 'checkbox', checked: props.checked, disabled: props.disabled, onChange: () => props.onChange( ! props.checked ) } );
 
 		// The head counts per format: how many sizes are made as a base file,
-		// and how many get a WebP or AVIF companion (none while that format is
-		// off in Media). Normally a size off in Base is not made in any format,
-		// so it counts nowhere. In WebP-only there are no base files (0 base)
-		// and Base is moot: the WebP and AVIF columns each say which sizes get
-		// that format, both cut from the base pixels, independently.
+		// and how many get a WebP or AVIF (none while that format is off in
+		// Media). The columns are independent: a size off in Base but ticked
+		// for WebP or AVIF is still made, in that format alone, and every WebP
+		// and AVIF is cut from the base pixels. In WebP-only there are no base
+		// files at all (0 base). Without the engine the server makes the sizes,
+		// so a size off in Base gets nothing: its boxes then follow Base.
 		let webpOnly = false;
-		const made = webpOnly ? sizes : sizes.filter( ( [ name ] ) => ! disabled.includes( name ) );
+		const independent = webpOnly || engineReady();
+		const made = sizes.filter( ( [ name ] ) => ! disabled.includes( name ) );
 		const baseCount = webpOnly ? 0 : made.length;
-		const fmtCount = ( format ) => {
-			return formatsConfig[ 'webp' === format ? 'addWebp' : 'addAvif' ]
-				? made.filter( ( [ name ] ) => ! skips[ format ].includes( name ) ).length
-				: 0;
-		};
+		const fmtCount = ( format ) => formatsConfig[ 'webp' === format ? 'addWebp' : 'addAvif' ]
+			? ( independent ? sizes : made ).filter( ( [ name ] ) => ! skips[ format ].includes( name ) ).length
+			: 0;
 		const counts = [ [ baseCount, __( 'base' ) ], [ fmtCount( 'webp' ), 'WebP' ], [ fmtCount( 'avif' ), 'AVIF' ] ];
 
 		return h( Panel, {
@@ -3687,7 +3749,8 @@
 			stateLabel: counts.map( ( [ n, label ] ) => n + '/' + sizes.length + ' ' + label ).join( ' · ' ),
 		},
 			h( 'p', { className: 'fpig-adv-help', style: { margin: '0 0 10px' } },
-				sprintf( __( 'You currently have %d media sizes registered. Select the sizes you want to generate.' ), sizes.length ) ),
+				sprintf( __( 'You currently have %d media sizes registered. Select the sizes you want to generate.' ), sizes.length ),
+				! webpOnly && independent && ' ' + __( 'A size ticked for WebP or AVIF but not in Base is made in that format alone.' ) ),
 			h( 'table', { className: 'fpig-sizes' },
 				h( 'thead', null, h( 'tr', null,
 					h( 'th', { className: 'fpig-sizes-col' }, check( {
@@ -3713,8 +3776,10 @@
 					h( 'tr', { key: name },
 						h( 'td', { className: 'fpig-sizes-col' }, check( { checked: ! webpOnly && ! disabled.includes( name ), disabled: ! canManage || webpOnly, 'aria-label': name, onChange: () => toggle( name ) } ) ),
 						...formatCols.map( ( format ) => h( 'td', { key: format, className: 'fpig-sizes-col fpig-sizes-fmt' }, check( {
-							checked: ! skips[ format ].includes( name ),
-							disabled: ! canManageFormats, // always open to choose, whether or not the format is on in Media yet
+							// Independent of Base; only without the engine (server-made sizes) does a
+							// size off in Base get no WebP/AVIF, and its boxes then follow Base.
+							checked: ( independent || ! disabled.includes( name ) ) && ! skips[ format ].includes( name ),
+							disabled: ! canManageFormats || ( ! independent && disabled.includes( name ) ), // otherwise open to choose, whether or not the format is on in Media yet
 							'aria-label': sprintf( __( '%1$s for %2$s' ), 'webp' === format ? 'WebP' : 'AVIF', name ),
 							onChange: () => toggleSkip( format, name ),
 						} ) ) ),

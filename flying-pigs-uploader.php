@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Flying Pigs Uploader
-Version: 0.11.116
+Version: 0.11.117
 Description: Bulk media uploads that fly. Every image job runs in your browser with WASM libvips — sub-sizes, EXIF, WebP/AVIF companions — and lands on the server in packed ~25MB batches.
 Author: 48hmorris
 Plugin URI: https://flying-pigs.wpspeedmeup.com
@@ -46,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *    batch budget overrides), persisted in options, admin-gated via REST.
  */
 
-const FPIG_VERSION = '0.11.116';
+const FPIG_VERSION = '0.11.117';
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/logging.php';
