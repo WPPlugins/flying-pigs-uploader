@@ -642,18 +642,40 @@
 	 * full 1GB, so a smaller figure makes the boot fail — the way iPadOS
 	 * does — for testing. */
 	let engineFilesPromise = null;
+	/* The download in flight: its abort handle and the files still out.
+	 * A download that neither finishes nor fails (crowsnest, 6 Oct 2026:
+	 * no error, no worker, only the probe's timeout) is aborted by the
+	 * probe, which names the files still out; the abort rejects the
+	 * promise, so the second chance on the next Start fetches afresh
+	 * instead of waiting on the same stuck request. */
+	let engineFilesFetch = null;
+	function abortEngineFiles() {
+		if ( ! engineFilesFetch || ! engineFilesFetch.pending.size ) {
+			return '';
+		}
+		const stuck = [ ...engineFilesFetch.pending ].join( ', ' );
+		engineFilesFetch.controller.abort();
+		return stuck;
+	}
 	let vipsWorkerBlobUrl = null;
 	function ensureEngineFiles() {
 		if ( ! engineFilesPromise ) {
 			engineFilesPromise = ( async () => {
+				const controller = new AbortController();
+				engineFilesFetch = { controller, pending: new Set() };
+				const { pending } = engineFilesFetch;
 				const fetchBlobUrl = async ( url, type ) => {
-					const response = await fetch( url, { credentials: 'same-origin' } );
+					const name = String( url ).split( '?' )[ 0 ].split( '/' ).pop();
+					pending.add( name );
+					const response = await fetch( url, { credentials: 'same-origin', signal: controller.signal } );
 					if ( ! response.ok ) {
-						throw new Error( sprintf( __( '%1$s: HTTP %2$d' ), String( url ).split( '?' )[ 0 ].split( '/' ).pop(), response.status ) );
+						throw new Error( sprintf( __( '%1$s: HTTP %2$d' ), name, response.status ) );
 					}
 					const body = 'text/javascript' === type ? await response.text() : await response.arrayBuffer();
+					pending.delete( name );
 					return { url: URL.createObjectURL( new Blob( [ body ], { type } ) ), body };
 				};
+				fpigLog( 2, 'image engine: fetching the engine files' );
 				const files = settings.vipsFiles || {};
 				const [ moduleBlob, workerBlob, ...wasmBlobs ] = await Promise.all( [
 					fetchBlobUrl( settings.vipsModuleUrl, 'text/javascript' ),
@@ -673,9 +695,15 @@
 					'\n',
 					workerBlob.body,
 				], { type: 'text/javascript' } ) );
+				engineFilesFetch = null;
+				fpigLog( 2, 'image engine: engine files fetched' );
 			} )().catch( ( error ) => {
 				engineFilesPromise = null; // a later Start (the second chance) fetches again
-				markEngineDown( sprintf( __( 'the engine files could not be fetched (%s)' ), ( error && error.message ) || error ) );
+				const aborted = engineFilesFetch && engineFilesFetch.controller.signal.aborted;
+				engineFilesFetch = null;
+				if ( ! aborted ) { // an abort came from the probe, which has said why
+					markEngineDown( sprintf( __( 'the engine files could not be fetched (%s)' ), ( error && error.message ) || error ) );
+				}
 				const down = new Error( sprintf( __( 'Image engine could not start on this device: %s' ), vipsEngineDownReason ) );
 				down.fpigWorkerCrash = true;
 				down.fpigEngineDown = true;
@@ -3987,7 +4015,10 @@
 				vipsRpc( 'ping', {} ),
 				new Promise( ( resolve, reject ) => {
 					timer = setTimeout( () => {
-						const error = new Error( sprintf( __( 'no answer from the image engine after %d seconds' ), Math.round( timeoutMs / 1000 ) ) );
+						const stuck = abortEngineFiles();
+						const error = new Error( stuck
+							? sprintf( __( 'the engine files were still downloading after %1$d seconds (%2$s)' ), Math.round( timeoutMs / 1000 ), stuck )
+							: sprintf( __( 'no answer from the image engine after %d seconds' ), Math.round( timeoutMs / 1000 ) ) );
 						error.fpigEngineDown = true;
 						reject( error );
 					}, timeoutMs );
