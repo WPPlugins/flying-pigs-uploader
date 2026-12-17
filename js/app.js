@@ -116,6 +116,8 @@
 #fpig-root .fpig-drop.is-over { border-color: var(--accent); background: #EAF3F8; }
 #fpig-root .fpig-drop-title { font-family: var(--display); font-weight: 700; font-size: 16px; margin: 0 0 4px; color: #33434E; }
 #fpig-root .fpig-drop-sub { color: var(--sub); margin: 0 0 16px; }
+#fpig-root .fpig-drop-pig { display: block; width: 150px; height: auto; margin: 0 auto 8px; pointer-events: none; }
+#fpig-root .fpig-console-pig { float: right; width: 120px; height: auto; margin: 0 0 6px 12px; }
 #fpig-root .fpig-settings-wrap { position: relative; }
 #fpig-root .fpig-progress {
 	position: absolute; top: 34px; left: 50%; transform: translateX(-50%); z-index: 5;
@@ -457,6 +459,7 @@
 #fpig-root .fpig-license-fields { display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 10px; }
 #fpig-root .fpig-license-fields .components-base-control { width: 320px; max-width: 100%; }
 #fpig-root .fpig-license-summary { margin: 0 0 12px; }
+#fpig-root .fpig-license-grounded { display: block; width: 200px; max-width: 100%; height: auto; margin: 2px 0 8px; }
 #fpig-root .fpig-update-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 #fpig-root .fpig-adv { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
 #fpig-root .fpig-adv-row { display: grid; grid-template-columns: 176px auto minmax(0, 1fr); gap: 0 14px; align-items: center; }
@@ -4647,6 +4650,7 @@
 				onDragLeave: () => setDragOver( false ),
 				onDrop,
 			},
+				! staged.length && 'idle' === runStatus && settings.cargoUrl && h( 'img', { className: 'fpig-drop-pig', src: settings.cargoUrl, alt: '', width: 150, height: 71, draggable: false } ),
 				h( 'p', { className: 'fpig-drop-title' }, __( 'Drop files or folders here' ) ),
 				h( 'p', { className: 'fpig-drop-sub' }, dropSub ),
 				h( 'div', { className: 'fpig-drop-actions' },
@@ -4897,6 +4901,7 @@
 					h( 'button', { className: 'fpig-console-x', onClick: () => setSummary( null ), 'aria-label': __( 'Dismiss' ) }, '×' ),
 					h( 'span', { className: 'fpig-console-info', 'aria-hidden': true }, 'i' ),
 					h( 'div', { className: 'fpig-console-body' },
+						! summary.stopReason && ! summary.networkStopped && settings.doneUrl && h( 'img', { className: 'fpig-console-pig', src: settings.doneUrl, alt: '', width: 120, height: 60 } ),
 						h( 'p', { className: 'fpig-console-title' }, h( 'span', { className: 'fpig-console-pill' }, title ) ),
 						lead, savings, notes
 					)

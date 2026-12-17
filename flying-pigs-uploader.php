@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Flying Pigs Uploader
-Version: 0.11.118
+Version: 0.11.119
 Description: Bulk media uploads that fly. Every image job runs in your browser with WASM libvips — sub-sizes, EXIF, WebP/AVIF companions — and lands on the server in packed ~25MB batches.
 Author: 48hmorris
 Plugin URI: https://flying-pigs.wpspeedmeup.com
@@ -46,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *    batch budget overrides), persisted in options, admin-gated via REST.
  */
 
-const FPIG_VERSION = '0.11.118';
+const FPIG_VERSION = '0.11.119';
 
 require_once plugin_dir_path( __FILE__ ) . 'includes/settings.php';
 require_once plugin_dir_path( __FILE__ ) . 'includes/logging.php';
@@ -310,6 +310,9 @@ function fpig_enqueue_assets(): void {
 				),
 				// Seven-segment font for the run timer (DSEG, SIL OFL 1.1; the desktop app's clock font).
 				'markUrl'               => plugins_url( 'assets/brand/flying-pigs-mark.svg', __FILE__ ),
+				// Pig-pilot scenes: loading cargo in the empty drop zone, taking off on Upload complete.
+				'cargoUrl'              => plugins_url( 'assets/brand/flying-pigs-cargo.svg', __FILE__ ),
+				'doneUrl'               => plugins_url( 'assets/brand/flying-pigs-done.svg', __FILE__ ),
 				// Delivery capability test: the browser fetches this JPG; if the
 				// server's .htaccess rewrite works it comes back as image/webp.
 				'deliveryTestUrl'       => fpig_delivery_test_url(),
